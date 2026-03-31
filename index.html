@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SHA-256 Hash Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a26;
+      --border: rgba(255,255,255,0.07);
+      --border-active: rgba(99,102,241,0.5);
+      --accent: #6366f1;
+      --accent2: #a78bfa;
+      --text: #e8e8f0;
+      --text-muted: #7a7a90;
+      --green: #34d399;
+      --red: #f87171;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 80px;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(99,102,241,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(167,139,250,0.06) 0%, transparent 60%);
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeUp 0.6s ease both;
+    }
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--accent2);
+      border: 1px solid rgba(167,139,250,0.3);
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #e8e8f0 30%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.1;
+    }
+    .subtitle {
+      margin-top: 10px;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 400;
+    }
+
+    /* ── Main container ── */
+    .container {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      animation: fadeUp 0.6s ease both;
+    }
+    .card:nth-child(2) { animation-delay: 0.05s; }
+    .card:nth-child(3) { animation-delay: 0.10s; }
+    .card:nth-child(4) { animation-delay: 0.15s; }
+    .card:nth-child(5) { animation-delay: 0.20s; }
+
+    .card-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface2);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    .tab {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-active);
+    }
+
+    /* ── Text tab ── */
+    #panel-text { display: flex; flex-direction: column; gap: 12px; }
+    #panel-file { display: none; flex-direction: column; gap: 12px; }
+    #panel-compare { display: none; flex-direction: column; gap: 12px; }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      line-height: 1.6;
+    }
+    textarea:focus { border-color: var(--accent); }
+    textarea::placeholder { color: var(--text-muted); }
+
+    /* ── File drop zone ── */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--surface2);
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(99,102,241,0.05);
+    }
+    .dropzone-icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+      display: block;
+    }
+    .dropzone p { color: var(--text-muted); font-size: 14px; }
+    .dropzone strong { color: var(--accent2); }
+    #file-input { display: none; }
+    #file-info {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--green);
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    /* ── Output ── */
+    .output-block {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 52px;
+    }
+    .hash-value {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent2);
+      word-break: break-all;
+      flex: 1;
+      letter-spacing: 0.5px;
+      transition: color 0.3s;
+    }
+    .hash-value.empty { color: var(--text-muted); font-style: italic; }
+    .hash-value.changed { animation: flash 0.4s ease; }
+
+    .copy-btn {
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      color: var(--text-muted);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent2); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); }
+
+    /* ── Compare tab ── */
+    .compare-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 540px) { .compare-row { grid-template-columns: 1fr; } }
+
+    .compare-input-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .compare-input-wrap label { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+    .compare-input-wrap textarea { min-height: 80px; }
+
+    .match-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+    .match-indicator.match { border-color: var(--green); color: var(--green); background: rgba(52,211,153,0.05); }
+    .match-indicator.mismatch { border-color: var(--red); color: var(--red); background: rgba(248,113,113,0.05); }
+    .match-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .divider { width: 1px; background: var(--border); align-self: stretch; }
+
+    /* ── Explainer section ── */
+    .explainer { margin-top: 8px; }
+    .explainer h2 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 20px;
+      color: var(--text);
+    }
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .concept-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      transition: border-color 0.2s;
+    }
+    .concept-card:hover { border-color: var(--border-active); }
+    .concept-icon { font-size: 20px; margin-bottom: 8px; display: block; }
+    .concept-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    .concept-card p { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+    .steps-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 14px;
+      font-family: var(--mono);
+    }
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .pipeline-step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .pipeline-step:last-child { border-bottom: none; }
+    .step-num {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border-active);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent2);
+      font-weight: 700;
+    }
+    .step-content h4 { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+    .step-content p { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+    .step-content code {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent2);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes flash {
+      0%   { color: var(--green); }
+      100% { color: var(--accent2); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Cryptography · Web Crypto API</div>
+  <h1>SHA-256<br>Hash Generator</h1>
+  <p class="subtitle">Cryptographic hashing powered by the browser's native Crypto API</p>
+</header>
+
+<div class="container">
+
+  <!-- ── INPUT CARD ── -->
+  <div class="card" style="animation-delay:0.0s">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('text', this)">Text Input</button>
+      <button class="tab" onclick="switchTab('file', this)">File Hash</button>
+      <button class="tab" onclick="switchTab('compare', this)">Compare</button>
+    </div>
+
+    <!-- TEXT PANEL -->
+    <div id="panel-text">
+      <div class="card-label">Input message</div>
+      <textarea id="text-input" placeholder="Type anything here… even a single character change produces a completely different hash." oninput="hashText()"></textarea>
+    </div>
+
+    <!-- FILE PANEL -->
+    <div id="panel-file">
+      <div class="card-label">Drop a file to hash it</div>
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+        <span class="dropzone-icon">📄</span>
+        <p><strong>Click to browse</strong> or drag &amp; drop any file</p>
+        <p style="font-size:12px; margin-top:4px;">Any format · Any size</p>
+        <input type="file" id="file-input" onchange="hashFile(this.files[0])">
+      </div>
+      <div id="file-info"></div>
+    </div>
+
+    <!-- COMPARE PANEL -->
+    <div id="panel-compare">
+      <div class="card-label">Compare two inputs</div>
+      <div class="compare-row">
+        <div class="compare-input-wrap">
+          <label>Input A</label>
+          <textarea id="compare-a" placeholder="First value…" oninput="compareHashes()"></textarea>
+        </div>
+        <div class="compare-input-wrap">
+          <label>Input B</label>
+          <textarea id="compare-b" placeholder="Second value…" oninput="compareHashes()"></textarea>
+        </div>
+      </div>
+      <div class="compare-row" style="margin-top:4px">
+        <div>
+          <div class="card-label" style="margin-bottom:6px">Hash A</div>
+          <div class="output-block"><span class="hash-value empty" id="hash-a-out">—</span></div>
+        </div>
+        <div>
+          <div class="card-label" style="margin-bottom:6px">Hash B</div>
+          <div class="output-block"><span class="hash-value empty" id="hash-b-out">—</span></div>
+        </div>
+      </div>
+      <div class="match-indicator" id="match-indicator">
+        <div class="match-dot" style="background: var(--text-muted)"></div>
+        <span style="color: var(--text-muted)">Enter values to compare</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── OUTPUT CARD ── -->
+  <div class="card" id="output-card" style="animation-delay:0.05s">
+    <div class="card-label">SHA-256 Hash Output</div>
+    <div class="output-block">
+      <span class="hash-value empty" id="hash-output">Waiting for input…</span>
+      <button class="copy-btn" id="copy-btn" onclick="copyHash()">Copy</button>
+    </div>
+  </div>
+
+  <!-- ── STATS CARD ── -->
+  <div class="card" style="animation-delay:0.1s">
+    <div class="stats-bar">
+      <div class="stat">
+        <span class="stat-value" id="stat-chars">0</span>
+        <span class="stat-label">Characters</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat">
+        <span class="stat-value" id="stat-bytes">0</span>
+        <span class="stat-label">Bytes</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat">
+        <span class="stat-value">256</span>
+        <span class="stat-label">Hash bits</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat">
+        <span class="stat-value">64</span>
+        <span class="stat-label">Hex chars</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat">
+        <span class="stat-value" id="stat-time">—</span>
+        <span class="stat-label">Compute ms</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── EXPLAINER CARD ── -->
+  <div class="card explainer" style="animation-delay:0.15s">
+    <h2>How SHA-256 works</h2>
+
+    <div class="concept-grid">
+      <div class="concept-card">
+        <span class="concept-icon">🔁</span>
+        <h3>Deterministic</h3>
+        <p>The same input always produces the exact same 256-bit hash. No randomness involved.</p>
+      </div>
+      <div class="concept-card">
+        <span class="concept-icon">🔒</span>
+        <h3>One-way</h3>
+        <p>You cannot reverse a hash back to the original input. It's a mathematical trapdoor.</p>
+      </div>
+      <div class="concept-card">
+        <span class="concept-icon">🌊</span>
+        <h3>Avalanche effect</h3>
+        <p>Changing even 1 bit of input completely changes the output — ~50% of bits flip.</p>
+      </div>
+      <div class="concept-card">
+        <span class="concept-icon">⚖️</span>
+        <h3>Fixed output</h3>
+        <p>Whether input is 1 byte or 1 GB, SHA-256 always outputs exactly 256 bits (64 hex chars).</p>
+      </div>
+      <div class="concept-card">
+        <span class="concept-icon">💥</span>
+        <h3>Collision resistant</h3>
+        <p>Finding two different inputs with the same hash is computationally infeasible.</p>
+      </div>
+      <div class="concept-card">
+        <span class="concept-icon">🔐</span>
+        <h3>Pre-image resistant</h3>
+        <p>Given a hash, it's infeasible to find any input that produces it. Protects passwords.</p>
+      </div>
+    </div>
+
+    <div class="steps-title">Internal pipeline — 4 stages</div>
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <h4>Message padding</h4>
+          <p>The input is padded to a multiple of <code>512 bits</code>. A <code>1</code> bit is appended, then zeros, then the original message length as a 64-bit integer.</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <h4>Parsing into 512-bit blocks</h4>
+          <p>The padded message is split into <code>512-bit</code> blocks. Each block is further divided into sixteen <code>32-bit</code> words (W0–W15).</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <h4>Message schedule expansion</h4>
+          <p>The 16 initial words are expanded to <code>64 words</code> using bitwise rotations, shifts, and XOR operations (σ0 and σ1 functions).</p>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">04</div>
+        <div class="step-content">
+          <h4>Compression — 64 rounds</h4>
+          <p>Eight 32-bit state variables (a–h) are initialized from fixed constants. Each of the <code>64 rounds</code> uses Ch, Maj, Σ0, Σ1 functions and a round constant Kt to mix all state, producing the final 256-bit digest.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  /* ──────────────────────────────────────────
+     Core SHA-256 using Web Crypto API
+  ────────────────────────────────────────── */
+  async function computeSHA256(input) {
+    const t0 = performance.now();
+
+    let buffer;
+    if (input instanceof ArrayBuffer) {
+      buffer = input;
+    } else {
+      buffer = new TextEncoder().encode(input);
+    }
+
+    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+    const hashArray  = Array.from(new Uint8Array(hashBuffer));
+    const hexHash    = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+    const elapsed = (performance.now() - t0).toFixed(2);
+    return { hex: hexHash, elapsed };
+  }
+
+  /* ──────────────────────────────────────────
+     Text tab: hash on every keystroke
+  ────────────────────────────────────────── */
+  async function hashText() {
+    const val = document.getElementById('text-input').value;
+    updateStats(val.length, new TextEncoder().encode(val).byteLength);
+
+    if (!val) {
+      setOutput('Waiting for input…', true, '—');
+      return;
+    }
+
+    const { hex, elapsed } = await computeSHA256(val);
+    setOutput(hex, false, elapsed);
+  }
+
+  /* ──────────────────────────────────────────
+     File tab
+  ────────────────────────────────────────── */
+  async function hashFile(file) {
+    if (!file) return;
+    const info = document.getElementById('file-info');
+    info.innerHTML = '<span class="spinner"></span> Hashing…';
+
+    const output = document.getElementById('hash-output');
+    output.textContent = 'Computing…';
+    output.classList.remove('empty');
+
+    const buffer = await file.arrayBuffer();
+    const { hex, elapsed } = await computeSHA256(buffer);
+
+    info.textContent = `✓  ${file.name}  (${formatBytes(file.size)})`;
+    setOutput(hex, false, elapsed);
+    updateStats('—', file.size);
+    document.getElementById('stat-chars').textContent = '—';
+  }
+
+  /* ──────────────────────────────────────────
+     Compare tab
+  ────────────────────────────────────────── */
+  async function compareHashes() {
+    const a = document.getElementById('compare-a').value;
+    const b = document.getElementById('compare-b').value;
+    const indicator = document.getElementById('match-indicator');
+    const outA = document.getElementById('hash-a-out');
+    const outB = document.getElementById('hash-b-out');
+
+    if (!a && !b) {
+      outA.textContent = outB.textContent = '—';
+      outA.classList.add('empty'); outB.classList.add('empty');
+      indicator.className = 'match-indicator';
+      indicator.innerHTML = '<div class="match-dot" style="background:var(--text-muted)"></div><span style="color:var(--text-muted)">Enter values to compare</span>';
+      return;
+    }
+
+    const [rA, rB] = await Promise.all([
+      a ? computeSHA256(a) : null,
+      b ? computeSHA256(b) : null,
+    ]);
+
+    if (rA) { outA.textContent = rA.hex; outA.classList.remove('empty'); }
+    if (rB) { outB.textContent = rB.hex; outB.classList.remove('empty'); }
+
+    if (rA && rB) {
+      const match = rA.hex === rB.hex;
+      indicator.className = 'match-indicator ' + (match ? 'match' : 'mismatch');
+      indicator.innerHTML = `<div class="match-dot"></div><span>${match ? '✓  Hashes match — inputs are identical' : '✗  Hashes differ — inputs are not identical'}</span>`;
+    }
+  }
+
+  /* ──────────────────────────────────────────
+     UI helpers
+  ────────────────────────────────────────── */
+  function setOutput(hex, isEmpty, elapsed) {
+    const el = document.getElementById('hash-output');
+    el.textContent = hex;
+    if (isEmpty) {
+      el.classList.add('empty');
+    } else {
+      el.classList.remove('empty');
+      el.classList.remove('changed');
+      void el.offsetWidth; // reflow to re-trigger animation
+      el.classList.add('changed');
+    }
+    if (elapsed !== undefined)
+      document.getElementById('stat-time').textContent = elapsed;
+  }
+
+  function updateStats(chars, bytes) {
+    document.getElementById('stat-chars').textContent = chars === '—' ? '—' : chars.toLocaleString();
+    document.getElementById('stat-bytes').textContent = typeof bytes === 'number' ? bytes.toLocaleString() : '—';
+  }
+
+  function formatBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+    return (n/1048576).toFixed(2) + ' MB';
+  }
+
+  async function copyHash() {
+    const hash = document.getElementById('hash-output').textContent;
+    if (!hash || hash === 'Waiting for input…' || hash === 'Computing…') return;
+    await navigator.clipboard.writeText(hash);
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-text').style.display  = name === 'text'    ? 'flex' : 'none';
+    document.getElementById('panel-file').style.display  = name === 'file'    ? 'flex' : 'none';
+    document.getElementById('panel-compare').style.display = name === 'compare' ? 'flex' : 'none';
+    document.getElementById('output-card').style.display = name === 'compare' ? 'none'  : 'block';
+    if (name !== 'compare') {
+      setOutput('Waiting for input…', true, '—');
+      updateStats(0, 0);
+      document.getElementById('text-input').value = '';
+    }
+  }
+
+  /* ── Drag and drop ── */
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', ()  => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) hashFile(file);
+  });
+</script>
+</body>
+</html>
